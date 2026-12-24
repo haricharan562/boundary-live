@@ -1,0 +1,35 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "CricPlay: Cricket Scorer",
+        "subtitle": "Live score, share room code",
+        "description": "Score the match. Share the code. Everyone follows live.\n\nCricPlay is built for street games, college tournaments and club fixtures. One person scores every ball, and everyone else watches the match unfold in real time.\n\nHOW IT WORKS\nCreate a match, add the teams and players, and set your match rules. Then share the room code with friends, teammates and fans.\n\nFOLLOW ALONG\nEnter the code the scorer shared and you will see every ball as it is scored, with commentary that starts from the first delivery.\n\nKEEP YOUR MATCHES\nYour matches are saved to your account, so you can come back to them in your match history.\n\nBUILT FOR THE SCORER\nOnly the person who created a match can score it, which keeps the scorecard accurate. Move to the next batter with a tap, and if a score has not saved yet, you can retry while followers keep seeing the last saved score.\n\nGrab your team, set up the match and let everyone follow every ball.",
+        "keywords": [
+          "innings",
+          "wicket",
+          "batter",
+          "scoreboard",
+          "commentary",
+          "fixtures",
+          "tournament",
+          "club",
+          "street",
+          "league",
+          "umpire"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "CricPlay: Cricket Scorer",
+        "shortDescription": "Score matches ball by ball and share a room code so everyone follows live.",
+        "fullDescription": "CricPlay is a cricket scoring app for street games, college tournaments and club fixtures. One person scores the match, and everyone else follows along live.\n\nScore the match your way\nCreate a match, add at least two players to each team and set the match rules before the first ball. Fill in names as you go or rename players later. When a batter is out, move on with the Next batter button.\n\nShare the code\nEvery match gets a room code. Send it to friends, teammates or supporters, and they can join in seconds. Followers see each ball as it is scored, along with commentary that begins from the first delivery.\n\nA scorecard you can trust\nOnly the person who created a match can score it, so the numbers stay accurate. If a ball has not saved yet, you will see a clear message and can retry, while followers continue to see the last saved score.\n\nYour matches stay with you\nSign in and your games are saved to your account. Open your match list any time to look back at earlier fixtures.\n\nWhether it is a weekend game in the park, a college cup or a regular club fixture, this live scorer keeps players and fans on the same page, ball after ball.\n\nDownload it, set up your teams and start scoring."
+      }
+    }
+  }
+}
