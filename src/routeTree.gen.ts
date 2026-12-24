@@ -10,33 +10,101 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicJoinRouteImport } from './routes/api/public/join'
+import { Route as ApiPublicMatchesRouteImport } from './routes/api/public/matches'
+import { Route as ApiPublicMeRouteImport } from './routes/api/public/me'
+import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
+import { Route as ApiPublicMatchesIdRouteImport } from './routes/api/public/matches.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJoinRoute = ApiPublicJoinRouteImport.update({
+  id: '/api/public/join',
+  path: '/api/public/join',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMatchesRoute = ApiPublicMatchesRouteImport.update({
+  id: '/api/public/matches',
+  path: '/api/public/matches',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMeRoute = ApiPublicMeRouteImport.update({
+  id: '/api/public/me',
+  path: '/api/public/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
+  id: '/api/public/version',
+  path: '/api/public/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMatchesIdRoute = ApiPublicMatchesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicMatchesRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/public/join': typeof ApiPublicJoinRoute
+  '/api/public/matches': typeof ApiPublicMatchesRouteWithChildren
+  '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/matches/$id': typeof ApiPublicMatchesIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/public/join': typeof ApiPublicJoinRoute
+  '/api/public/matches': typeof ApiPublicMatchesRouteWithChildren
+  '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/matches/$id': typeof ApiPublicMatchesIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/public/join': typeof ApiPublicJoinRoute
+  '/api/public/matches': typeof ApiPublicMatchesRouteWithChildren
+  '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/matches/$id': typeof ApiPublicMatchesIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/api/public/join'
+    | '/api/public/matches'
+    | '/api/public/me'
+    | '/api/public/version'
+    | '/api/public/matches/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/api/public/join'
+    | '/api/public/matches'
+    | '/api/public/me'
+    | '/api/public/version'
+    | '/api/public/matches/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/public/join'
+    | '/api/public/matches'
+    | '/api/public/me'
+    | '/api/public/version'
+    | '/api/public/matches/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPublicJoinRoute: typeof ApiPublicJoinRoute
+  ApiPublicMatchesRoute: typeof ApiPublicMatchesRouteWithChildren
+  ApiPublicMeRoute: typeof ApiPublicMeRoute
+  ApiPublicVersionRoute: typeof ApiPublicVersionRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +116,61 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/join': {
+      id: '/api/public/join'
+      path: '/api/public/join'
+      fullPath: '/api/public/join'
+      preLoaderRoute: typeof ApiPublicJoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/matches': {
+      id: '/api/public/matches'
+      path: '/api/public/matches'
+      fullPath: '/api/public/matches'
+      preLoaderRoute: typeof ApiPublicMatchesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/me': {
+      id: '/api/public/me'
+      path: '/api/public/me'
+      fullPath: '/api/public/me'
+      preLoaderRoute: typeof ApiPublicMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/version': {
+      id: '/api/public/version'
+      path: '/api/public/version'
+      fullPath: '/api/public/version'
+      preLoaderRoute: typeof ApiPublicVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/matches/$id': {
+      id: '/api/public/matches/$id'
+      path: '/$id'
+      fullPath: '/api/public/matches/$id'
+      preLoaderRoute: typeof ApiPublicMatchesIdRouteImport
+      parentRoute: typeof ApiPublicMatchesRoute
+    }
   }
 }
 
+interface ApiPublicMatchesRouteChildren {
+  ApiPublicMatchesIdRoute: typeof ApiPublicMatchesIdRoute
+}
+
+const ApiPublicMatchesRouteChildren: ApiPublicMatchesRouteChildren = {
+  ApiPublicMatchesIdRoute: ApiPublicMatchesIdRoute,
+}
+
+const ApiPublicMatchesRouteWithChildren =
+  ApiPublicMatchesRoute._addFileChildren(ApiPublicMatchesRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPublicJoinRoute: ApiPublicJoinRoute,
+  ApiPublicMatchesRoute: ApiPublicMatchesRouteWithChildren,
+  ApiPublicMeRoute: ApiPublicMeRoute,
+  ApiPublicVersionRoute: ApiPublicVersionRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

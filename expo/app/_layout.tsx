@@ -1,14 +1,16 @@
 // Gesture handler must load before navigation modules (Expo Router requirement).
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "../global.css";
+import { BarlowCondensed_600SemiBold, BarlowCondensed_700Bold, useFonts } from "@expo-google-fonts/barlow-condensed";
 import Constants from "expo-constants";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colorScheme } from "nativewind";
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { LovableApiGate } from "../components/lovable-api-gate";
 import { LovablePreviewErrorReporter } from "../components/lovable-preview-error-reporter";
 import { isEmbeddedWeb, LovablePreviewSafeArea } from "../components/lovable-preview-safe-area";
 import { LovablePreviewTextSelection } from "../components/lovable-preview-text-selection";
@@ -17,7 +19,8 @@ import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
-import { navigationThemes, useAppColorScheme } from "../lib/theme";
+import { restoreAppearance } from "../lib/appearance";
+import { displayFontSemi, navigationThemes, useAppColorScheme, useThemeColors } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
@@ -57,6 +60,8 @@ export const unstable_settings = {
 export default function RootLayout() {
   const scheme = useAppColorScheme();
   const entranceReady = useEntranceReady();
+  const c = useThemeColors();
+  const [fontsLoaded, fontsFailed] = useFonts({ BarlowCondensed_600SemiBold, BarlowCondensed_700Bold });
 
   useLayoutEffect(() => {
     // Native applies app.json's userInterfaceStyle itself; on web nothing reads it, so seed NativeWind's store.
@@ -70,8 +75,13 @@ export default function RootLayout() {
     document.documentElement.classList.toggle("dark", scheme === "dark");
   }, [scheme]);
 
+  useEffect(() => {
+    // After the web seeding above, so the appearance picked on the Profile screen wins.
+    restoreAppearance();
+  }, []);
+
   // A few milliseconds on Android and web, while storage answers which screens have had their entrance.
-  if (!entranceReady) return null;
+  if (!entranceReady || (!fontsLoaded && !fontsFailed)) return null;
 
   return (
     // Native gesture components need this root, and Expo Router does not provide it.
@@ -86,12 +96,30 @@ export default function RootLayout() {
                 <OSBridge />
                 <StatusBar style="auto" />
                 <ExpandHost>
-                  <Stack
-                    screenOptions={{
-                      headerShown: false,
-                      ...platformStackOptions,
-                    }}
-                  />
+                  <LovableApiGate>
+                    <Stack
+                      screenOptions={{
+                        headerShown: true,
+                        headerShadowVisible: false,
+                        headerStyle: Platform.OS === "web" ? { backgroundColor: c.background } : undefined,
+                        headerTintColor: c.foreground,
+                        headerTitleStyle: { color: c.foreground, fontFamily: displayFontSemi, fontSize: 22 },
+                        contentStyle: { backgroundColor: c.background },
+                        ...platformStackOptions,
+                      }}
+                    >
+                      <Stack.Screen name="index" options={{ headerShown: false }} />
+                      <Stack.Screen name="oauth-callback" options={{ headerShown: false }} />
+                      <Stack.Screen name="create" options={{ title: "New match" }} />
+                      <Stack.Screen name="join" options={{ title: "Join a match" }} />
+                      <Stack.Screen name="history" options={{ title: "Match history" }} />
+                      <Stack.Screen name="profile" options={{ title: "Profile" }} />
+                      <Stack.Screen name="match/[id]/index" options={{ title: "Match" }} />
+                      <Stack.Screen name="match/[id]/score" options={{ title: "Scoring" }} />
+                      <Stack.Screen name="match/[id]/teams" options={{ title: "Teams and players" }} />
+                      <Stack.Screen name="match/[id]/rules" options={{ title: "Match rules" }} />
+                    </Stack>
+                  </LovableApiGate>
                 </ExpandHost>
                 <ToastHost />
               </ThemeProvider>

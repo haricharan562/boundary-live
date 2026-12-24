@@ -13,36 +13,42 @@ export const hairline = StyleSheet.hairlineWidth;
 // Hex mirror of the RGB channels in global.css — change a token in both places.
 export const palette = {
   light: {
-    background: "#f2f2f7",
-    foreground: "#000000",
+    background: "#f4f6fa",
+    foreground: "#0b1220",
     card: "#ffffff",
-    cardForeground: "#000000",
-    primary: "#0040dd",
+    cardForeground: "#0b1220",
+    primary: "#0f7a46",
     primaryForeground: "#ffffff",
-    secondary: "#e5e5ea",
-    secondaryForeground: "#000000",
-    muted: "#e5e5ea",
-    mutedForeground: "#5c5c61",
-    destructive: "#d70015",
+    secondary: "#e8ecf3",
+    secondaryForeground: "#0b1220",
+    muted: "#dfe4ed",
+    mutedForeground: "#525e74",
+    destructive: "#c4162a",
     destructiveForeground: "#ffffff",
-    border: "#e7e7e8",
-    input: "#e5e5ea",
+    border: "#dde2eb",
+    input: "#e8ecf3",
+    live: "#1a7822",
+    gold: "#965800",
+    goldForeground: "#ffffff",
   },
   dark: {
-    background: "#000000",
-    foreground: "#ffffff",
-    card: "#1c1c1e",
-    cardForeground: "#ffffff",
-    primary: "#409cff",
-    primaryForeground: "#000000",
-    secondary: "#2c2c2e",
-    secondaryForeground: "#ffffff",
-    muted: "#2c2c2e",
-    mutedForeground: "#98989d",
-    destructive: "#ff453a",
-    destructiveForeground: "#000000",
-    border: "#38383a",
-    input: "#2c2c2e",
+    background: "#0a101e",
+    foreground: "#f4f7fb",
+    card: "#121b2e",
+    cardForeground: "#f4f7fb",
+    primary: "#2fbf71",
+    primaryForeground: "#04140b",
+    secondary: "#1a253e",
+    secondaryForeground: "#f4f7fb",
+    muted: "#232f4c",
+    mutedForeground: "#9ca9c0",
+    destructive: "#ff6259",
+    destructiveForeground: "#1c0504",
+    border: "#24304c",
+    input: "#1a253e",
+    live: "#bef23c",
+    gold: "#f5b83d",
+    goldForeground: "#1c1200",
   },
 } as const;
 
@@ -88,3 +94,10 @@ export const navigationThemes: Record<ColorScheme, Theme> = {
   light: navigationTheme("light", DefaultTheme),
   dark: navigationTheme("dark", DarkTheme),
 };
+
+/** The scoreboard face: figures and titles. Loaded in app/_layout.tsx. */
+export const displayFont = "BarlowCondensed_700Bold";
+export const displayFontSemi = "BarlowCondensed_600SemiBold";
+
+/** Colours a team can wear. */
+export const teamColors = ["#22a559", "#e0a526", "#3b82f6", "#ef4444", "#a855f7", "#14b8a6", "#f97316", "#ec4899"] as const;

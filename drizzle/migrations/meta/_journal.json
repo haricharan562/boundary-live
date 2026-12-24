@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798125682550,
+      "tag": "0000_create_cricket_matches",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798125709319,
+      "tag": "0001_fix_match_delete_notification",
+      "breakpoints": true
+    }
+  ]
+}
