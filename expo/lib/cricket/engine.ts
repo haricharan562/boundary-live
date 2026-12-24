@@ -35,8 +35,10 @@ export const defaultConfig: Config = {
 export type ExtraKind = "wd" | "nb" | "b" | "lb";
 export type WicketKind = "bowled" | "caught" | "lbw" | "runout" | "stumped" | "hitwicket";
 
+export type Toss = { winner: TeamKey; choice: "bat" | "bowl" };
+
 export type MatchEvent =
-  | { t: "innings"; batting: TeamKey; striker: string; nonStriker: string | null; bowler: string }
+  | { t: "innings"; batting: TeamKey; striker: string; nonStriker: string | null; bowler: string; toss?: Toss }
   | { t: "ball"; runs: number; extra?: ExtraKind; wicket?: { kind: WicketKind; out: string } }
   | { t: "batter"; id: string }
   | { t: "bowler"; id: string }
@@ -102,6 +104,8 @@ export type MatchState = {
   phase: Phase;
   target: number | null;
   result: string | null;
+  /** Who won the toss and what they chose, when the scorer recorded it. */
+  toss: Toss | null;
   /** Number of events that were valid and applied. */
   applied: number;
 };
@@ -169,6 +173,24 @@ export function playerName(teams: Teams, id: string | null): string {
   return "Player";
 }
 
+/** The side that bats first after the toss. */
+export function battingFirst(toss: Toss): TeamKey {
+  return toss.choice === "bat" ? toss.winner : other(toss.winner);
+}
+
+export function tossText(teams: Teams, toss: Toss): string {
+  return `${teams[toss.winner].name} won the toss and chose to ${toss.choice} first`;
+}
+
+/** Why the match cannot start with these teams, or null when it can: both sides field the same number. */
+export function startProblem(teams: Teams): string | null {
+  const a = playingXI(teams.a).length;
+  const b = playingXI(teams.b).length;
+  if (a < 2 || b < 2) return "Add at least two players to each team.";
+  if (a !== b) return `Both teams need the same number of players. ${teams.a.name} has ${a} and ${teams.b.name} has ${b}.`;
+  return null;
+}
+
 function newInnings(batting: TeamKey): InningsState {
   return {
     batting,
@@ -233,6 +255,11 @@ export function whyNot(state: MatchState, event: MatchEvent, config: Config, tea
   if (event.t === "innings") {
     if (state.phase !== "setup" && state.phase !== "break") return "An innings is already in progress.";
     if (inn && event.batting === inn.batting) return "The other team bats now.";
+    if (!inn) {
+      const problem = startProblem(teams);
+      if (problem) return problem;
+      if (event.toss && battingFirst(event.toss) !== event.batting) return "The toss decides who bats first.";
+    }
     const bat = teams[event.batting];
     const bowl = teams[other(event.batting)];
     if (!inTeam(bat, event.striker)) return "Pick the striker from the batting team.";
@@ -491,7 +518,7 @@ function finish(state: MatchState, config: Config, teams: Teams) {
 
 /** Replays the events into the full match state. Events that break the rules are skipped. */
 export function replay(config: Config, teams: Teams, events: readonly MatchEvent[]): MatchState {
-  const state: MatchState = { innings: [], phase: "setup", target: null, result: null, applied: 0 };
+  const state: MatchState = { innings: [], phase: "setup", target: null, result: null, toss: null, applied: 0 };
   for (const event of events) {
     if (whyNot(state, event, config, teams) !== null) continue;
     state.applied += 1;
@@ -505,6 +532,7 @@ export function replay(config: Config, teams: Teams, events: readonly MatchEvent
         addBatter(next, event.striker);
         if (event.nonStriker) addBatter(next, event.nonStriker);
         addBowler(next, event.bowler);
+        if (state.innings.length === 0 && event.toss) state.toss = event.toss;
         state.innings.push(next);
         break;
       }
@@ -591,4 +619,27 @@ export function statusOf(state: MatchState): "upcoming" | "live" | "completed" {
 /** Batters of the batting side who have not been in yet. */
 export function yetToBat(inn: InningsState, config: Config, team: Team): Player[] {
   return playingXI(team).filter((p) => !inn.batters[p.id]);
+}
+
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value).filter(([, v]) => v !== undefined);
+    entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+/**
+ * How the scorer's record compares with the saved one after a save was refused. "same": nothing to send.
+ * "ahead": the saved record is the start of ours, so the rest can be sent on top. "diverged": the saved
+ * record holds something ours does not, so the saved one wins.
+ */
+export function compareRecords(ours: readonly MatchEvent[], saved: readonly MatchEvent[]): "same" | "ahead" | "diverged" {
+  if (saved.length > ours.length) return "diverged";
+  for (let i = 0; i < saved.length; i += 1) {
+    if (canonical(saved[i]) !== canonical(ours[i])) return "diverged";
+  }
+  return saved.length === ours.length ? "same" : "ahead";
 }

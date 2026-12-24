@@ -2,6 +2,9 @@ import { describe, expect, test } from "bun:test";
 
 import {
   chase,
+  battingFirst,
+  compareRecords,
+  startProblem,
   defaultConfig,
   economy,
   oversText,
@@ -213,5 +216,48 @@ describe("formulas", () => {
   test("economy and run rate = runs / overs, with 3.3 overs as 3.5 overs", () => {
     expect(economy(21, 21)).toBe(6);
     expect(runRate(45, 30)).toBe(9);
+  });
+});
+
+describe("resuming after an interrupted save", () => {
+  const saved = [start, ball(4)];
+  test("a saved record that is the start of ours lets the rest be sent on top", () => {
+    expect(compareRecords([start, ball(4), ball(1)], saved)).toBe("ahead");
+    expect(compareRecords([start, ball(4)], saved)).toBe("same");
+  });
+  test("the order of an event's fields does not matter", () => {
+    const stored = [{ bowler: "b1", nonStriker: "a2", striker: "a1", batting: "a", t: "innings" } as MatchEvent];
+    expect(compareRecords([start, ball(2)], stored)).toBe("ahead");
+  });
+  test("a saved record with a ball ours lacks, or a different ball, wins", () => {
+    expect(compareRecords([start], saved)).toBe("diverged");
+    expect(compareRecords([start, ball(6), ball(1)], saved)).toBe("diverged");
+  });
+});
+
+describe("before the first ball", () => {
+  test("both teams must field the same number of players", () => {
+    const uneven: Teams = { a: team("a", 7), b: team("b", 6) };
+    expect(startProblem(uneven)).toContain("same number of players");
+    expect(replay(config, uneven, [start]).phase).toBe("setup");
+    expect(startProblem({ a: team("a", 6), b: team("b", 6) })).toBeNull();
+  });
+  test("substitutes do not count towards the side", () => {
+    const b = team("b", 7);
+    b.players[6] = { id: "b7", name: "b7", sub: true };
+    expect(startProblem({ a: team("a", 6), b })).toBeNull();
+  });
+  test("each team needs at least two players", () => {
+    expect(startProblem({ a: team("a", 1), b: team("b", 1) })).toBe("Add at least two players to each team.");
+  });
+  test("the toss winner's choice decides who bats first", () => {
+    expect(battingFirst({ winner: "a", choice: "bat" })).toBe("a");
+    expect(battingFirst({ winner: "a", choice: "bowl" })).toBe("b");
+    expect(battingFirst({ winner: "b", choice: "bowl" })).toBe("a");
+    const wrong: MatchEvent = { ...start, toss: { winner: "a", choice: "bowl" } } as MatchEvent;
+    expect(replay(config, teams, [wrong]).phase).toBe("setup");
+    const right = replay(config, teams, [{ ...start, toss: { winner: "b", choice: "bowl" } } as MatchEvent]);
+    expect(right.phase).toBe("live");
+    expect(right.toss).toEqual({ winner: "b", choice: "bowl" });
   });
 });

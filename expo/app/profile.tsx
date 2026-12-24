@@ -7,7 +7,7 @@ import { SegmentedControl } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
+import { useNotice } from "@/components/cricket/Notice";
 import { getMe, updateMe } from "@/lib/api.gen";
 import { restoreAppearance, setAppearance, type Appearance } from "@/lib/appearance";
 import { useMatches } from "@/lib/data";
@@ -30,7 +30,7 @@ function Figure({ value, label }: { value: number; label: string }) {
 export default function Profile() {
   const { userId, email, name: googleName, avatarUrl: googleAvatar } = useUser();
   const insets = useSafeAreaInsets();
-  const toast = useToast();
+  const toast = useNotice();
   const { matches } = useMatches(userId);
   const [saved, setSaved] = useState<string | null>(null);
   const [name, setName] = useState("");

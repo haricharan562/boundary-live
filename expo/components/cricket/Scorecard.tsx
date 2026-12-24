@@ -114,24 +114,23 @@ export function Scorecard({ state, config, teams }: { state: MatchState; config:
   );
 }
 
+export type CommentaryItem = { key: string; over: string; label: string; text: string };
+
 /** Ball-by-ball, newest first. */
-export function Commentary({ state, teams, limit = 80 }: { state: MatchState; teams: Teams; limit?: number }) {
-  const lines = state.innings
-    .flatMap((inn, i) => inn.commentary.map((line) => ({ ...line, team: teams[inn.batting].name, key: `${i}-${line.over}-${line.text}` })))
-    .reverse()
-    .slice(0, limit);
-  if (lines.length === 0) return <Text className="text-[15px] text-muted-foreground">Commentary starts with the first ball.</Text>;
+export function commentaryItems(state: MatchState): CommentaryItem[] {
+  return state.innings
+    .flatMap((inn, i) => inn.commentary.map((line, n) => ({ key: `${i}-${n}`, over: line.over, label: line.label, text: line.text })))
+    .reverse();
+}
+
+export function CommentaryRow({ item }: { item: CommentaryItem }) {
   return (
-    <View>
-      {lines.map((line, i) => (
-        <View key={`${line.key}-${i}`} className="flex-row items-center gap-item border-b-hairline border-border py-item">
-          <Text style={{ fontVariant: ["tabular-nums"] }} className="w-[40px] font-display-semi text-[17px] leading-[22px] text-muted-foreground">
-            {line.over}
-          </Text>
-          <BallPlate label={line.label} size={32} />
-          <Text className="flex-1 text-[15px] text-foreground">{line.text}</Text>
-        </View>
-      ))}
+    <View className="flex-row items-center gap-item border-b-hairline border-border py-item">
+      <Text style={{ fontVariant: ["tabular-nums"] }} className="w-[40px] font-display-semi text-[17px] leading-[22px] text-muted-foreground">
+        {item.over}
+      </Text>
+      <BallPlate label={item.label} size={32} />
+      <Text className="flex-1 text-[15px] text-foreground">{item.text}</Text>
     </View>
   );
 }

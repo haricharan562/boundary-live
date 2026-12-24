@@ -24,8 +24,9 @@ export const Config = z.object({
 });
 
 const playerId = z.string().min(1).max(40);
+const Toss = z.object({ winner: z.enum(["a", "b"]), choice: z.enum(["bat", "bowl"]) });
 export const MatchEventInput = z.discriminatedUnion("t", [
-  z.object({ t: z.literal("innings"), batting: z.enum(["a", "b"]), striker: playerId, nonStriker: playerId.nullable(), bowler: playerId }),
+  z.object({ t: z.literal("innings"), batting: z.enum(["a", "b"]), striker: playerId, nonStriker: playerId.nullable(), bowler: playerId, toss: Toss.optional() }),
   z.object({
     t: z.literal("ball"),
     runs: z.number().int().min(0).max(7),
@@ -70,6 +71,8 @@ export const MatchDetail = MatchCard.extend({
   events: z.array(z.record(z.string(), z.unknown())),
   version: z.number().int(),
 });
+
+const StoredEvents = z.array(z.record(z.string(), z.unknown()));
 
 export const defaultConfig: z.infer<typeof Config> = {
   overs: 10,
@@ -134,11 +137,12 @@ export function toDetail(
 ): z.infer<typeof MatchDetail> {
   const config = Config.safeParse(row.config);
   const teams = Teams.parse(row.teams);
+  const events = StoredEvents.safeParse(row.events);
   return {
     ...toCard(row, userId),
     config: config.success ? config.data : defaultConfig,
     teams,
-    events: Array.isArray(row.events) ? (row.events as Record<string, unknown>[]) : [],
+    events: events.success ? events.data : [],
     version: row.version,
   };
 }

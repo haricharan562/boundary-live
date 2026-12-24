@@ -21,6 +21,7 @@ import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { restoreAppearance } from "../lib/appearance";
 import { displayFontSemi, navigationThemes, useAppColorScheme, useThemeColors } from "../lib/theme";
+import { NoticeHost } from "../components/cricket/Notice";
 import { ToastHost } from "../components/ui/Toast";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
@@ -121,6 +122,7 @@ export default function RootLayout() {
                     </Stack>
                   </LovableApiGate>
                 </ExpandHost>
+                <NoticeHost />
                 <ToastHost />
               </ThemeProvider>
             </LovableSimulatorGuard>

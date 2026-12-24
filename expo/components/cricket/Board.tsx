@@ -18,7 +18,7 @@ import {
   type Teams,
 } from "@/lib/cricket/engine";
 import { useReduceMotion } from "@/lib/motion";
-import { displayFont, useThemeColors } from "@/lib/theme";
+import { displayFont, flashColors, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 import { OverStrip, TeamBadge } from "./parts";
@@ -188,45 +188,54 @@ export function StatRow({ name, detail, cols, strong }: { name: string; detail?:
   );
 }
 
-/** A short banner for a boundary or a wicket, shown once when it happens while the screen is open. */
-export function EventFlash({ state }: { state: MatchState }) {
+/**
+ * A short banner at the top for a boundary or a wicket, shown once when it happens while the screen is open.
+ * `bright` is for people following the match: bigger, vivid, and on screen longer.
+ */
+export function EventFlash({ state, bright }: { state: MatchState; bright?: boolean }) {
   const reduce = useReduceMotion();
   const inn = state.innings[state.innings.length - 1];
   const count = state.innings.reduce((sum, i) => sum + i.commentary.length, 0);
   const last = inn?.commentary[inn.commentary.length - 1];
   const seen = useRef<number | null>(null);
-  const [flash, setFlash] = useState<{ key: number; kind: "four" | "six" | "wicket" } | null>(null);
+  const [flash, setFlash] = useState<{ key: number; kind: "four" | "six" | "wicket"; detail: string } | null>(null);
+  const hold = bright ? 2600 : 1600;
   useEffect(() => {
     const before = seen.current;
     seen.current = count;
     // Nothing on first load or after an undo: only for a ball that just arrived.
-    if (before === null || count !== before + 1 || !last) return;
-    if (last.kind !== "four" && last.kind !== "six" && last.kind !== "wicket") return;
-    setFlash({ key: count, kind: last.kind });
-    const timer = setTimeout(() => setFlash(null), 1600);
+    if (before === null || count !== before + 1 || !last || (last.kind !== "four" && last.kind !== "six" && last.kind !== "wicket")) {
+      // The next ball, or an undo, clears a banner that is still up.
+      setFlash(null);
+      return;
+    }
+    setFlash({ key: count, kind: last.kind, detail: last.text });
+    const timer = setTimeout(() => setFlash(null), hold);
     return () => clearTimeout(timer);
-  }, [count, last]);
+  }, [count, last, hold]);
   if (!flash) return null;
   const text = flash.kind === "wicket" ? "WICKET" : flash.kind === "six" ? "SIX" : "FOUR";
+  const colors = flashColors[flash.kind];
   return (
-    <View pointerEvents="none" className="absolute inset-x-0 top-[38%] items-center" accessibilityLiveRegion="polite">
+    <View pointerEvents="none" className="absolute inset-x-0 top-0 items-center px-margin pt-stack" accessibilityLiveRegion="polite">
       <Animated.View
         key={flash.key}
         entering={reduce ? undefined : ZoomIn.springify().damping(14)}
         exiting={FadeOut.duration(200)}
-        className={cn(
-          "rounded-hero px-group py-item",
-          flash.kind === "wicket" ? "bg-destructive" : flash.kind === "six" ? "bg-primary" : "bg-gold",
-        )}
+        style={{ backgroundColor: colors.background }}
+        className={cn("items-center rounded-card px-group py-stack", bright && "w-full max-w-[640px] py-item")}
       >
         <Text
-          className={cn(
-            "font-display text-[56px] leading-[66px] tracking-wider",
-            flash.kind === "wicket" ? "text-destructive-foreground" : flash.kind === "six" ? "text-primary-foreground" : "text-gold-foreground",
-          )}
+          style={{ color: colors.text }}
+          className={cn("font-display tracking-wider", bright ? "text-[72px] leading-[84px]" : "text-[44px] leading-[52px]")}
         >
           {text}
         </Text>
+        {bright ? (
+          <Text style={{ color: colors.text }} className="text-center text-[15px] font-semibold">
+            {flash.detail}
+          </Text>
+        ) : null}
       </Animated.View>
     </View>
   );

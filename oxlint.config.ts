@@ -188,6 +188,10 @@ export default {
     "src/lib/email-templates/**",
     "src/generated/ai-gateway/models.d.ts",
     "src/generated/ai-gateway/models.d.cts",
+    // The phone app's API helper and its generator are installed and replaced by Lovable, so edits
+    // do not last.
+    "src/lib/api-route.ts",
+    "scripts/api-contract.ts",
     // The database tool keeps `drizzle/schema.ts` as a placeholder next to the SQL migrations.
     "drizzle/**",
     // Edge functions run on Deno, with types this project's `tsconfig.json` does not load.

@@ -98,8 +98,8 @@ function Matches({ userId, name, avatarUrl }: { userId: string; name: string; av
     add("Live now", matches.filter((m) => m.status === "live"));
     add("Upcoming", matches.filter((m) => m.status === "upcoming"));
     const done = matches.filter((m) => m.status === "completed");
-    add("Recent results", done.slice(0, 3));
-    if (done.length > 0) out.push({ kind: "more", key: "more" });
+    add("Match history", done);
+    if (matches.length > 0) out.push({ kind: "more", key: "more" });
     return out;
   }, [matches]);
 
@@ -174,7 +174,7 @@ function Matches({ userId, name, avatarUrl }: { userId: string; name: string; av
             return (
               <Link href="/history" asChild>
                 <Pressable accessibilityRole="button" className="mt-stack min-h-[44px] flex-row items-center justify-center gap-inline active:opacity-70">
-                  <Text className="text-[15px] font-semibold text-primary">All matches and results</Text>
+                  <Text className="text-[15px] font-semibold text-primary">Filter all matches</Text>
                   <SymbolView {...symbolProps("chevron.right")} size={14} tintColor={c.primary} />
                 </Pressable>
               </Link>

@@ -101,3 +101,10 @@ export const displayFontSemi = "BarlowCondensed_600SemiBold";
 
 /** Colours a team can wear. */
 export const teamColors = ["#22a559", "#e0a526", "#3b82f6", "#ef4444", "#a855f7", "#14b8a6", "#f97316", "#ec4899"] as const;
+
+/** The boundary and wicket banner: the same vivid colours in both appearances, so it is never missed. */
+export const flashColors = {
+  four: { background: "#ffc533", text: "#1c1200" },
+  six: { background: "#c6ff3d", text: "#0b1a00" },
+  wicket: { background: "#ff3b30", text: "#ffffff" },
+} as const;
