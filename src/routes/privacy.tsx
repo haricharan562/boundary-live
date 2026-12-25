@@ -19,7 +19,7 @@ function Page() {
       <h2>Deleting your data</h2>
       <p>Open Profile in the app and tap Delete account, or see the <a href="/delete-account">account deletion page</a>.</p>
       <h2>Contact</h2>
-      <p>YOUR-EMAIL</p>
+      <p>haricharan83729@gmail.com</p>
     </main>
   );
 }
