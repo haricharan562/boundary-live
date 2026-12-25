@@ -14,6 +14,8 @@ export const Config = z.object({
   overs: z.number().int().min(1).max(100),
   playersPerTeam: z.number().int().min(2).max(15),
   wideRuns: z.number().int().min(0).max(5),
+  wideEvery: z.number().int().min(1).max(3).default(1),
+  wideCountPerOver: z.boolean().default(false),
   noBallRuns: z.number().int().min(0).max(5),
   freeHit: z.boolean(),
   byes: z.boolean(),
@@ -38,6 +40,7 @@ export const MatchEventInput = z.discriminatedUnion("t", [
   z.object({ t: z.literal("batter"), id: playerId }),
   z.object({ t: z.literal("bowler"), id: playerId }),
   z.object({ t: z.literal("swap") }),
+  z.object({ t: z.literal("replace"), from: playerId, to: playerId }),
   z.object({ t: z.literal("end") }),
 ]);
 

@@ -18,6 +18,9 @@ import { readable } from "@/lib/layout";
 import { useScorer } from "@/lib/scoring";
 import { useUser } from "@/lib/session";
 
+import { OverSummaries } from "@/components/cricket/MatchExtras";
+import { playerName } from "@/lib/cricket/engine";
+
 export default function Score() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { userId } = useUser();
@@ -26,6 +29,7 @@ export default function Score() {
   const { match, failed, reload } = useMatch(id, userId);
   const scorer = useScorer(match, (message) => toast.show({ message }));
   const [padHeight, setPadHeight] = useState(0);
+  const [editing, setEditing] = useState<string | null>(null);
 
   if (!match || !scorer.state) {
     return (
@@ -86,6 +90,7 @@ export default function Score() {
         contentContainerStyle={[readable, { padding: 20, gap: 16, paddingBottom: (scoring ? padHeight : insets.bottom) + 32 }]}
       >
         <ScoreBoard state={state} config={config} teams={teams} />
+        <OverSummaries state={state} teams={teams} />
         {scorer.saveState === "failed" ? (
           <View className="flex-row items-center gap-item rounded-control bg-destructive/15 px-inset py-stack">
             <Text className="flex-1 text-[15px] text-foreground">Not saved yet. Followers see the last saved score.</Text>
@@ -126,6 +131,31 @@ export default function Score() {
         {scoring ? (
           <View className="rounded-card bg-card p-inset">
             <Crease inn={inn} teams={teams} />
+            {editing ? (
+              [inn.striker, inn.nonStriker].map((from) =>
+                from && editing === from ? (
+                  <PickPlayer
+                    key={from}
+                    title={`Replace ${playerName(teams, from)}`}
+                    detail="The new batter takes over this place and score."
+                    players={yetToBat(inn, config, teams[inn.batting])}
+                    onPick={(to) => {
+                      scorer.push({ t: "replace", from, to });
+                      setEditing(null);
+                    }}
+                  />
+                ) : null,
+              )
+            ) : null}
+            <View className="flex-row flex-wrap gap-stack pt-stack">
+              {[inn.striker, inn.nonStriker].map((id) =>
+                id ? (
+                  <Button key={id} variant="ghost" onPress={() => setEditing(editing === id ? null : id)}>
+                    {`Edit ${playerName(teams, id)}`}
+                  </Button>
+                ) : null,
+              )}
+            </View>
           </View>
         ) : null}
 

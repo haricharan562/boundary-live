@@ -46,6 +46,15 @@ export function RulesFields({ config, onChange }: { config: Config; onChange: (n
         <SectionTitle>Extras</SectionTitle>
         <View className="rounded-card bg-card px-inset py-stack">
           <Stepper label="Runs for a wide" value={config.wideRuns} min={0} max={5} onChange={(v) => set("wideRuns", v)} />
+          <Toggle
+            label="3 wides = 1 award"
+            detail="Only every third wide scores the wide runs"
+            value={config.wideEvery === 3}
+            onChange={(v) => set("wideEvery", v ? 3 : 1)}
+          />
+          {config.wideEvery === 3 ? (
+            <Toggle label="Restart wide count each over" value={config.wideCountPerOver} onChange={(v) => set("wideCountPerOver", v)} />
+          ) : null}
           <Stepper label="Runs for a no-ball" value={config.noBallRuns} min={0} max={5} onChange={(v) => set("noBallRuns", v)} />
           <Toggle label="Free hit after a no-ball" value={config.freeHit} onChange={(v) => set("freeHit", v)} />
           <Toggle label="Byes" value={config.byes} onChange={(v) => set("byes", v)} />

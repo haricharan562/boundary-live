@@ -35,7 +35,7 @@ function Splash() {
   const reduce = useReduceMotion();
   return (
     <View className="flex-1 items-center justify-center gap-inset bg-background">
-      <Animated.View entering={reduce ? undefined : FadeInDown.springify().damping(18)}>
+      <Animated.View entering={reduce ? undefined : FadeInDown.duration(1500)}>
         <Wordmark size={64} />
       </Animated.View>
       <OverStrip labels={["•", "1", "4"]} size={28} />
@@ -219,7 +219,7 @@ export default function Home() {
   // The wordmark stays up for a beat so the launch reads as one moment, not a flicker.
   const [held, setHeld] = useState(true);
   useEffect(() => {
-    const timer = setTimeout(() => setHeld(false), 700);
+    const timer = setTimeout(() => setHeld(false), 2500);
     return () => clearTimeout(timer);
   }, []);
   if (loading || held) return <Splash />;

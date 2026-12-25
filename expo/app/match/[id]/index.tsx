@@ -58,6 +58,8 @@ function RoomCode({ match }: { match: Match }) {
   );
 }
 
+import { Highlights, OverSummaries } from "@/components/cricket/MatchExtras";
+
 export default function MatchRoom() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { userId } = useUser();
@@ -117,6 +119,7 @@ export default function MatchRoom() {
         <Text className="text-[13px] text-muted-foreground">{dateText(match.createdAt)}</Text>
       </View>
       <ScoreBoard state={state} config={config} teams={teams} />
+      <OverSummaries state={state} teams={teams} />
       {match.status !== "completed" ? <RoomCode match={match} /> : null}
 
       {upcoming ? (
@@ -165,6 +168,7 @@ export default function MatchRoom() {
         </View>
       ) : null}
       {!upcoming && tab === "scorecard" ? <Scorecard state={state} config={config} teams={teams} /> : null}
+      {!upcoming && tab === "scorecard" ? <Highlights state={state} teams={teams} /> : null}
       {!upcoming && tab === "commentary" && lines.length === 0 ? (
         <Text className="text-[15px] text-muted-foreground">Commentary starts with the first ball.</Text>
       ) : null}

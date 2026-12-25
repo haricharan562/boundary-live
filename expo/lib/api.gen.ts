@@ -39,6 +39,8 @@ export interface CreateMatchInput {
     overs: number;
     playersPerTeam: number;
     wideRuns: number;
+    wideEvery?: number;
+    wideCountPerOver?: boolean;
     noBallRuns: number;
     freeHit: boolean;
     byes: boolean;
@@ -82,6 +84,8 @@ export interface CreateMatchOutput {
     overs: number;
     playersPerTeam: number;
     wideRuns: number;
+    wideEvery: number;
+    wideCountPerOver: boolean;
     noBallRuns: number;
     freeHit: boolean;
     byes: boolean;
@@ -162,6 +166,8 @@ export interface GetMatchOutput {
     overs: number;
     playersPerTeam: number;
     wideRuns: number;
+    wideEvery: number;
+    wideCountPerOver: boolean;
     noBallRuns: number;
     freeHit: boolean;
     byes: boolean;
@@ -289,6 +295,10 @@ export interface SaveScoreInput {
         striker: string;
         nonStriker: string | null;
         bowler: string;
+        toss?: {
+          winner: "a" | "b";
+          choice: "bat" | "bowl";
+        };
       }
     | {
         t: "ball";
@@ -309,6 +319,11 @@ export interface SaveScoreInput {
       }
     | {
         t: "swap";
+      }
+    | {
+        t: "replace";
+        from: string;
+        to: string;
       }
     | {
         t: "end";
@@ -380,6 +395,8 @@ export interface UpdateMatchSetupInput {
     overs: number;
     playersPerTeam: number;
     wideRuns: number;
+    wideEvery?: number;
+    wideCountPerOver?: boolean;
     noBallRuns: number;
     freeHit: boolean;
     byes: boolean;
@@ -423,6 +440,8 @@ export interface UpdateMatchSetupOutput {
     overs: number;
     playersPerTeam: number;
     wideRuns: number;
+    wideEvery: number;
+    wideCountPerOver: boolean;
     noBallRuns: number;
     freeHit: boolean;
     byes: boolean;
