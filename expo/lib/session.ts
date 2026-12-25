@@ -16,6 +16,7 @@ export function useUser(options: { required?: boolean } = {}) {
   return {
     loading,
     userId,
+    isGuest: !!session?.user.is_anonymous,
     email: session?.user.email ?? null,
     name: text(meta["full_name"]) ?? text(meta["name"]) ?? session?.user.email?.split("@")[0] ?? "",
     avatarUrl: text(meta["avatar_url"]) ?? text(meta["picture"]),

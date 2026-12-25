@@ -60,6 +60,8 @@ function RoomCode({ match }: { match: Match }) {
 
 import { Highlights, OverSummaries } from "@/components/cricket/MatchExtras";
 
+import { startProblem, tossText } from "@/lib/cricket/engine";
+
 export default function MatchRoom() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { userId } = useUser();
@@ -98,7 +100,8 @@ export default function MatchRoom() {
   const inn = state.innings[state.innings.length - 1];
   const upcoming = state.phase === "setup";
   const picked = { a: playingXI(teams.a).length, b: playingXI(teams.b).length };
-  const ready = picked.a >= 2 && picked.b >= 2;
+  const problem = startProblem(teams);
+  const ready = !problem;
   const params = { id: match.id };
 
   const remove = async () => {
@@ -119,6 +122,7 @@ export default function MatchRoom() {
         <Text className="text-[13px] text-muted-foreground">{dateText(match.createdAt)}</Text>
       </View>
       <ScoreBoard state={state} config={config} teams={teams} />
+      {state.toss ? <Text className="text-[13px] text-muted-foreground">{tossText(teams, state.toss)}</Text> : null}
       <OverSummaries state={state} teams={teams} />
       {match.status !== "completed" ? <RoomCode match={match} /> : null}
 
@@ -212,19 +216,19 @@ export default function MatchRoom() {
         <View className="absolute inset-x-0 bottom-0 border-t-hairline border-border bg-background px-margin pt-item" style={{ paddingBottom: insets.bottom + 12 }}>
           <View style={readable} className="gap-stack">
             {upcoming && !ready ? (
-              <Text className="text-center text-[13px] text-muted-foreground">Add at least two players to each team to start scoring.</Text>
+              <Text className="text-center text-[13px] text-muted-foreground">{problem}</Text>
             ) : null}
             <Button
               className="min-h-[52px]"
               disabled={upcoming && !ready}
-              onPress={() => router.push({ pathname: "/match/[id]/score", params })}
+              onPress={() => router.push({ pathname: upcoming ? "/match/[id]/toss" : "/match/[id]/score", params })}
             >
               {upcoming ? "Start scoring" : state.phase === "break" ? "Start second innings" : "Continue scoring"}
             </Button>
           </View>
         </View>
       ) : null}
-      <EventFlash state={state} />
+      <EventFlash state={state} bright={!match.isOwner} />
     </View>
   );
 }

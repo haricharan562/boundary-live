@@ -3,7 +3,7 @@ import { View } from "react-native";
 
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { other, playingXI, type Config, type MatchEvent, type MatchState, type Player, type TeamKey, type Teams } from "@/lib/cricket/engine";
+import { battingFirst, other, playingXI, startProblem, type Config, type MatchEvent, type MatchState, type Player, type TeamKey, type Teams, type Toss } from "@/lib/cricket/engine";
 
 import { Chip, SectionTitle } from "./parts";
 
@@ -37,20 +37,24 @@ function Choice({ title, players, value, taken, onChange }: { title: string; pla
 }
 
 /** Who bats first, the two openers and the opening bowler. */
-export function StartInnings({ state, teams, onStart }: { state: MatchState; config: Config; teams: Teams; onStart: (event: MatchEvent) => void }) {
+export function StartInnings({ state, teams, onStart, toss: flipped }: { toss?: Toss; state: MatchState; config: Config; teams: Teams; onStart: (event: MatchEvent) => void }) {
   const first = state.innings[0];
   const fixed: TeamKey | null = first ? other(first.batting) : null;
-  const [chosen, setChosen] = useState<TeamKey>("a");
-  const batting = fixed ?? chosen;
+  const [winner, setWinner] = useState<TeamKey | null>(flipped?.winner ?? null);
+  const [choice, setChoice] = useState<Toss["choice"] | null>(flipped?.choice ?? null);
+  const toss = winner && choice ? { winner, choice } : null;
+  const batting = fixed ?? (toss ? battingFirst(toss) : "a");
+  const problem = fixed ? null : startProblem(teams);
   const [striker, setStriker] = useState<string | null>(null);
   const [nonStriker, setNonStriker] = useState<string | null>(null);
   const [bowler, setBowler] = useState<string | null>(null);
   const batters = playingXI(teams[batting]);
   const bowlers = playingXI(teams[other(batting)]);
-  const ready = !!striker && !!nonStriker && !!bowler;
+  const ready = !!striker && !!nonStriker && !!bowler && (!!fixed || !!toss) && !problem;
 
-  const pickSide = (side: TeamKey) => {
-    setChosen(side);
+  const pickToss = (side: TeamKey | null, next: Toss["choice"] | null) => {
+    setWinner(side);
+    setChoice(next);
     setStriker(null);
     setNonStriker(null);
     setBowler(null);
@@ -60,23 +64,31 @@ export function StartInnings({ state, teams, onStart }: { state: MatchState; con
     <View className="gap-group">
       {fixed ? (
         <Text className="text-[17px] text-foreground">{`${teams[fixed].name} bat now, chasing ${state.target ?? 0}.`}</Text>
+      ) : flipped ? (
+        <Text className="text-[17px] text-foreground">{`${teams[flipped.winner].name} won the toss and chose to ${flipped.choice}. ${teams[batting].name} bat first.`}</Text>
       ) : (
         <View>
-          <SectionTitle>Batting first</SectionTitle>
+          <SectionTitle>Who won the toss?</SectionTitle>
           <View className="flex-row flex-wrap gap-stack">
-            <Chip label={teams.a.name} selected={batting === "a"} onPress={() => pickSide("a")} />
-            <Chip label={teams.b.name} selected={batting === "b"} onPress={() => pickSide("b")} />
+            <Chip label={teams.a.name} selected={winner === "a"} onPress={() => pickToss("a", choice)} />
+            <Chip label={teams.b.name} selected={winner === "b"} onPress={() => pickToss("b", choice)} />
+          </View>
+          <SectionTitle>They chose to</SectionTitle>
+          <View className="flex-row flex-wrap gap-stack">
+            <Chip label="Bat" selected={choice === "bat"} onPress={() => pickToss(winner, "bat")} />
+            <Chip label="Bowl" selected={choice === "bowl"} onPress={() => pickToss(winner, "bowl")} />
           </View>
         </View>
       )}
       <Choice title="On strike" players={batters} value={striker} taken={nonStriker} onChange={setStriker} />
       <Choice title="Non-striker" players={batters} value={nonStriker} taken={striker} onChange={setNonStriker} />
       <Choice title={`Opening bowler · ${teams[other(batting)].name}`} players={bowlers} value={bowler} onChange={setBowler} />
+      {problem ? <Text className="text-[15px] text-destructive">{problem}</Text> : null}
       <Button
         className="min-h-[52px]"
         disabled={!ready}
         onPress={() => {
-          if (striker && nonStriker && bowler) onStart({ t: "innings", batting, striker, nonStriker, bowler });
+          if (striker && nonStriker && bowler) onStart({ t: "innings", batting, striker, nonStriker, bowler, ...(!fixed && toss ? { toss } : {}) });
         }}
       >
         {fixed ? "Start second innings" : "Start the match"}

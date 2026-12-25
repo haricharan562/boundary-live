@@ -1,0 +1,64 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { useRef, useState } from "react";
+import { Animated, Easing, View } from "react-native";
+
+import { Button } from "@/components/ui/Button";
+import { Text } from "@/components/ui/Text";
+import { matchParts, useMatch } from "@/lib/data";
+import { useUser } from "@/lib/session";
+
+export default function TossScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { userId } = useUser();
+  const { match } = useMatch(id, userId);
+  const spin = useRef(new Animated.Value(0)).current;
+  const [flipping, setFlipping] = useState(false);
+  const [face, setFace] = useState<"Heads" | "Tails" | null>(null);
+
+  if (!match) return <View className="flex-1 bg-background" />;
+  const { teams } = matchParts(match);
+  const winner = face === "Heads" ? "a" : "b";
+
+  // Team A calls heads; the coin itself is fair.
+  const flip = () => {
+    const result = Math.random() < 0.5 ? "Heads" : "Tails";
+    setFlipping(true);
+    setFace(null);
+    spin.setValue(0);
+    Animated.timing(spin, { toValue: 1, duration: 2200, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(() => {
+      setFace(result);
+      setFlipping(false);
+    });
+  };
+  const choose = (choice: "bat" | "bowl") => router.replace({ pathname: "/match/[id]/score", params: { id: match.id, winner, choice } });
+
+  return (
+    <View className="flex-1 items-center justify-center gap-group bg-background p-margin">
+      <Text className="text-center text-[17px] text-foreground">{`${teams.a.name} calls Heads`}</Text>
+      <Animated.View
+        style={{
+          transform: [
+            { translateY: spin.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -140, 0] }) },
+            { rotateX: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "2160deg"] }) },
+          ],
+        }}
+        className="h-40 w-40 items-center justify-center rounded-full bg-gold"
+      >
+        <Text className="font-display text-[34px] leading-[42px] text-gold-foreground">{face ?? (flipping ? "•" : "TOSS")}</Text>
+      </Animated.View>
+      {face ? (
+        <View className="items-center gap-inset">
+          <Text className="text-center font-display-semi text-[22px] leading-[28px] text-foreground">{`${face}! ${teams[winner].name} won the toss`}</Text>
+          <View className="flex-row gap-stack">
+            <Button onPress={() => choose("bat")}>Bat first</Button>
+            <Button onPress={() => choose("bowl")}>Bowl first</Button>
+          </View>
+        </View>
+      ) : (
+        <Button className="min-h-[52px]" disabled={flipping} onPress={flip}>
+          {flipping ? "Flipping…" : "Heads · Flip the coin"}
+        </Button>
+      )}
+    </View>
+  );
+}

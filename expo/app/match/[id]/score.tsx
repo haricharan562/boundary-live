@@ -22,7 +22,7 @@ import { OverSummaries } from "@/components/cricket/MatchExtras";
 import { playerName } from "@/lib/cricket/engine";
 
 export default function Score() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, winner, choice } = useLocalSearchParams<{ id: string; winner?: "a" | "b"; choice?: "bat" | "bowl" }>();
   const { userId } = useUser();
   const insets = useSafeAreaInsets();
   const toast = useNotice();
@@ -101,7 +101,7 @@ export default function Score() {
         ) : null}
 
         {state.phase === "setup" || state.phase === "break" ? (
-          <StartInnings key={state.innings.length} state={state} config={config} teams={teams} onStart={(event) => scorer.push(event)} />
+          <StartInnings toss={winner && choice ? { winner, choice } : undefined} key={state.innings.length} state={state} config={config} teams={teams} onStart={(event) => scorer.push(event)} />
         ) : null}
 
         {live && inn.needsBatter ? (

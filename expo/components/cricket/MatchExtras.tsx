@@ -19,19 +19,25 @@ function Card({ title, lines }: { title: string; lines: string[] }) {
   );
 }
 
-/** Every over of both teams: its balls, its sum, and the score after it. */
+/** Over history under the live score, one card per team, including the over being bowled. */
 export function OverSummaries({ state, teams }: { state: MatchState; teams: Teams }) {
+  if (state.innings.length === 0) return null;
   return (
     <View className="gap-inset">
-      {state.innings.map((inn, i) => {
+      {(["a", "b"] as const).map((key) => {
+        const inn = state.innings.find((i) => i.batting === key);
         let runs = 0;
         let wickets = 0;
-        const lines = inn.overs.map((o) => {
+        const lines = (inn?.overs ?? []).map((o) => {
           runs += o.total;
           wickets += o.wickets;
           return `Over ${o.no} · ${playerName(teams, o.bowler)}: ${o.labels.join(" ")} = ${o.total} · Score ${runs}/${wickets}`;
         });
-        return <Card key={i} title={`${teams[inn.batting].name.toUpperCase()} OVERS`} lines={lines} />;
+        if (inn && inn.thisOver.length > 0) {
+          lines.push(`Over ${inn.overs.length + 1} (in progress): ${inn.thisOver.join(" ")} = ${inn.thisOverRuns} · Score ${inn.runs}/${inn.wickets}`);
+        }
+        if (lines.length === 0) lines.push(inn ? "No balls bowled yet" : "Yet to bat");
+        return <Card key={key} title={`${teams[key].name.toUpperCase()} · OVER HISTORY`} lines={lines} />;
       })}
     </View>
   );

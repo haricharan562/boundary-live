@@ -15,6 +15,9 @@ import { isBackendAvailable } from "@/lib/lovable-api";
 import { readable } from "@/lib/layout";
 import { useReduceMotion } from "@/lib/motion";
 import { useUser } from "@/lib/session";
+import { Button } from "@/components/ui/Button";
+import { supabase } from "@/integrations/supabase/client";
+import { signOut } from "@/lib/supabase-auth";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
 
@@ -56,6 +59,13 @@ function SignIn() {
     if (result.error instanceof NativeSignInError && result.error.code === "cancelled") return;
     setError("Sign-in didn't go through. Please try again.");
   };
+  const onSkip = async () => {
+    setBusy(true);
+    setError(null);
+    const { error } = await supabase.auth.signInAnonymously();
+    setBusy(false);
+    if (error) setError("Couldn't continue as a guest. Please try again or log in.");
+  };
   return (
     <View className="flex-1 bg-background px-margin" style={{ paddingTop: insets.top + 48, paddingBottom: insets.bottom + 20 }}>
       <View style={readable} className="flex-1">
@@ -72,6 +82,9 @@ function SignIn() {
         <View className="gap-item">
           {error ? <Text className="text-center text-[15px] text-destructive">{error}</Text> : null}
           <GoogleButton onPress={onGoogle} busy={busy} />
+          <Button variant="ghost" disabled={busy} onPress={onSkip}>
+            Skip
+          </Button>
           <Text className="text-center text-[13px] text-muted-foreground">Your matches are saved to your account.</Text>
         </View>
       </View>
@@ -214,8 +227,31 @@ function Matches({ userId, name, avatarUrl }: { userId: string; name: string; av
   );
 }
 
+/** A guest can only follow a match with its room code. */
+function Guest() {
+  const insets = useSafeAreaInsets();
+  return (
+    <View className="flex-1 bg-background px-margin" style={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 20 }}>
+      <View style={readable} className="flex-1">
+        <View className="flex-row items-center justify-between">
+          <Wordmark size={28} />
+          <Button variant="tinted" onPress={() => signOut()}>
+            Log in
+          </Button>
+        </View>
+        <View className="flex-1 justify-center gap-inset">
+          <Text className="text-center text-[17px] text-foreground">Watch a match live with the scorer's room code.</Text>
+          <Button className="min-h-[52px]" onPress={() => router.push("/join")}>
+            Join with code
+          </Button>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export default function Home() {
-  const { loading, userId, name, avatarUrl } = useUser({ required: false });
+  const { loading, userId, name, avatarUrl, isGuest } = useUser({ required: false });
   // The wordmark stays up for a beat so the launch reads as one moment, not a flicker.
   const [held, setHeld] = useState(true);
   useEffect(() => {
@@ -224,5 +260,6 @@ export default function Home() {
   }, []);
   if (loading || held) return <Splash />;
   if (!userId) return <SignIn />;
+  if (isGuest) return <Guest />;
   return <Matches userId={userId} name={name} avatarUrl={avatarUrl} />;
 }

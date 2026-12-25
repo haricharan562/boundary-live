@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useEffect, useState } from "react";
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
+import { useEffect, useState, useRef } from "react";
+import { FlatList, Keyboard, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { LoadError, SectionTitle, Skeleton, TeamBadge } from "@/components/cricket/parts";
@@ -26,6 +26,7 @@ function PlayerRow({
   player,
   number,
   locked,
+  onFocus,
   onName,
   onToggle,
   onRemove,
@@ -33,6 +34,7 @@ function PlayerRow({
   player: Player;
   number: number;
   locked: boolean;
+  onFocus: () => void;
   onName: (name: string) => void;
   onToggle: () => void;
   onRemove: () => void;
@@ -43,7 +45,7 @@ function PlayerRow({
       <Text style={{ fontVariant: ["tabular-nums"] }} className="w-[24px] text-[15px] text-muted-foreground">
         {number}
       </Text>
-      <Input
+      <Input onFocus={onFocus}
         value={player.name}
         onChangeText={onName}
         editable={!locked}
@@ -76,6 +78,10 @@ function PlayerRow({
   );
 }
 
+import { startProblem } from "@/lib/cricket/engine";
+
+import type { HostInstance } from "react-native";
+
 export default function TeamsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { userId } = useUser();
@@ -87,6 +93,20 @@ export default function TeamsScreen() {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const screenRef = useRef<HostInstance>(null);
+  const listRef = useRef<FlatList<Player>>(null);
+  // How much of this screen the keyboard hides; the list and Save button move up by that much.
+  const [covered, setCovered] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", (e) => {
+      screenRef.current?.measureInWindow((_x, y, _w, height) => setCovered(Math.max(0, y + height - e.endCoordinates.screenY)));
+    });
+    const hide = Keyboard.addListener("keyboardDidHide", () => setCovered(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   // The saved teams fill the form once; later refreshes never overwrite what is being edited.
   useEffect(() => {
@@ -140,7 +160,8 @@ export default function TeamsScreen() {
     try {
       await updateMatchSetup({ id: match.id, teams: clean });
       toast.show({ message: "Teams saved" });
-      router.back();
+      if (startProblem(clean)) router.back();
+      else router.replace({ pathname: "/match/[id]/toss", params: { id: match.id } });
     } catch (e) {
       setError(
         e instanceof ApiError && e.status === 409
@@ -231,10 +252,13 @@ export default function TeamsScreen() {
   );
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+    <View ref={screenRef} collapsable={false} style={{ flex: 1, paddingBottom: covered }}>
       <View className="flex-1 bg-background">
         <FlatList
           {...keyboardScrollProps}
+          automaticallyAdjustKeyboardInsets={false}
+          ref={listRef}
+          onScrollToIndexFailed={() => {}}
           data={team.players}
           keyExtractor={(p) => p.id}
           contentInsetAdjustmentBehavior="automatic"
@@ -259,6 +283,7 @@ export default function TeamsScreen() {
               player={item}
               number={index + 1}
               locked={locked}
+              onFocus={() => setTimeout(() => listRef.current?.scrollToIndex({ index, viewPosition: 0.3 }), 300)}
               onName={(name) => setPlayers(team.players.map((p) => (p.id === item.id ? { ...p, name } : p)))}
               onToggle={() => setPlayers(team.players.map((p) => (p.id === item.id ? { ...p, sub: !p.sub } : p)))}
               onRemove={() => setPlayers(team.players.filter((p) => p.id !== item.id))}
@@ -268,6 +293,7 @@ export default function TeamsScreen() {
         {locked ? null : (
           <View className="absolute inset-x-0 bottom-0 border-t-hairline border-border bg-background px-margin pt-item" style={{ paddingBottom: insets.bottom + 12 }}>
             <View style={readable} className="gap-stack">
+              {startProblem(teams) ? <Text className="text-[15px] text-gold">{startProblem(teams)}</Text> : null}
               {error ? <Text className="text-[15px] text-destructive">{error}</Text> : null}
               <Button className="min-h-[52px]" disabled={busy || !changed} onPress={save}>
                 {busy ? "Saving…" : "Save teams"}
@@ -276,6 +302,6 @@ export default function TeamsScreen() {
           </View>
         )}
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
