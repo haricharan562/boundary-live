@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Linking, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar, SectionTitle } from "@/components/cricket/parts";
@@ -15,6 +15,7 @@ import { readable } from "@/lib/layout";
 import { keyboardScrollProps } from "@/lib/motion";
 import { useUser } from "@/lib/session";
 import { signOut } from "@/lib/supabase-auth";
+import { supabase } from "@/integrations/supabase/client";
 
 function Figure({ value, label }: { value: number; label: string }) {
   return (
@@ -37,6 +38,18 @@ export default function Profile() {
   const [avatar, setAvatar] = useState<string | null>(null);
   const [appearance, setLocalAppearance] = useState<Appearance>("system");
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+
+  const deleteAccount = async () => {
+    setBusy(true);
+    const { error } = await supabase.rpc("delete_my_account" as never);
+    if (error) {
+      toast.show({ message: "Couldn't delete your account. Try again." });
+      setBusy(false);
+      return;
+    }
+    await supabase.auth.signOut({ scope: "local" });
+  };
 
   useEffect(() => {
     restoreAppearance().then(setLocalAppearance);
@@ -120,6 +133,24 @@ export default function Profile() {
         <Button variant="tinted" onPress={() => signOut()}>
           Sign out
         </Button>
+        <View className="gap-item">
+          <Button variant="ghost" onPress={() => Linking.openURL(`${process.env.EXPO_PUBLIC_LOVABLE_API_URL}/privacy`)}>
+            Privacy policy
+          </Button>
+          {confirming ? (
+            <Text className="text-center text-[15px] text-destructive">
+              This permanently deletes your account and every match you created. It can't be undone.
+            </Text>
+          ) : null}
+          <Button variant="ghost" disabled={busy} onPress={confirming ? deleteAccount : () => setConfirming(true)}>
+            {confirming ? "Yes, delete my account" : "Delete account"}
+          </Button>
+          {confirming ? (
+            <Button variant="tinted" disabled={busy} onPress={() => setConfirming(false)}>
+              Cancel
+            </Button>
+          ) : null}
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );

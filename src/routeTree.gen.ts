@@ -10,6 +10,8 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DeleteAccountRouteImport } from './routes/delete-account'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ApiPublicJoinRouteImport } from './routes/api/public/join'
 import { Route as ApiPublicMatchesRouteImport } from './routes/api/public/matches'
 import { Route as ApiPublicMeRouteImport } from './routes/api/public/me'
@@ -19,6 +21,16 @@ import { Route as ApiPublicMatchesIdRouteImport } from './routes/api/public/matc
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeleteAccountRoute = DeleteAccountRouteImport.update({
+  id: '/delete-account',
+  path: '/delete-account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicJoinRoute = ApiPublicJoinRouteImport.update({
@@ -49,6 +61,8 @@ const ApiPublicMatchesIdRoute = ApiPublicMatchesIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/delete-account': typeof DeleteAccountRoute
+  '/privacy': typeof PrivacyRoute
   '/api/public/join': typeof ApiPublicJoinRoute
   '/api/public/matches': typeof ApiPublicMatchesRouteWithChildren
   '/api/public/me': typeof ApiPublicMeRoute
@@ -57,6 +71,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/delete-account': typeof DeleteAccountRoute
+  '/privacy': typeof PrivacyRoute
   '/api/public/join': typeof ApiPublicJoinRoute
   '/api/public/matches': typeof ApiPublicMatchesRouteWithChildren
   '/api/public/me': typeof ApiPublicMeRoute
@@ -66,6 +82,8 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/delete-account': typeof DeleteAccountRoute
+  '/privacy': typeof PrivacyRoute
   '/api/public/join': typeof ApiPublicJoinRoute
   '/api/public/matches': typeof ApiPublicMatchesRouteWithChildren
   '/api/public/me': typeof ApiPublicMeRoute
@@ -76,6 +94,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/delete-account'
+    | '/privacy'
     | '/api/public/join'
     | '/api/public/matches'
     | '/api/public/me'
@@ -84,6 +104,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/delete-account'
+    | '/privacy'
     | '/api/public/join'
     | '/api/public/matches'
     | '/api/public/me'
@@ -92,6 +114,8 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/delete-account'
+    | '/privacy'
     | '/api/public/join'
     | '/api/public/matches'
     | '/api/public/me'
@@ -101,6 +125,8 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DeleteAccountRoute: typeof DeleteAccountRoute
+  PrivacyRoute: typeof PrivacyRoute
   ApiPublicJoinRoute: typeof ApiPublicJoinRoute
   ApiPublicMatchesRoute: typeof ApiPublicMatchesRouteWithChildren
   ApiPublicMeRoute: typeof ApiPublicMeRoute
@@ -114,6 +140,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/delete-account': {
+      id: '/delete-account'
+      path: '/delete-account'
+      fullPath: '/delete-account'
+      preLoaderRoute: typeof DeleteAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/join': {
@@ -167,6 +207,8 @@ const ApiPublicMatchesRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DeleteAccountRoute: DeleteAccountRoute,
+  PrivacyRoute: PrivacyRoute,
   ApiPublicJoinRoute: ApiPublicJoinRoute,
   ApiPublicMatchesRoute: ApiPublicMatchesRouteWithChildren,
   ApiPublicMeRoute: ApiPublicMeRoute,
