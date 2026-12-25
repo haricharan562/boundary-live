@@ -10,6 +10,10 @@ export type Config = {
   overs: number;
   playersPerTeam: number;
   wideRuns: number;
+  /** 1 = every wide scores `wideRuns`; 3 = only every third wide does. */
+  wideEvery: number;
+  /** Count wides towards `wideEvery` within each over instead of across the innings. */
+  wideCountPerOver: boolean;
   noBallRuns: number;
   freeHit: boolean;
   byes: boolean;
@@ -23,6 +27,8 @@ export const defaultConfig: Config = {
   overs: 10,
   playersPerTeam: 11,
   wideRuns: 1,
+  wideEvery: 1,
+  wideCountPerOver: false,
   noBallRuns: 1,
   freeHit: true,
   byes: true,
@@ -43,6 +49,8 @@ export type MatchEvent =
   | { t: "batter"; id: string }
   | { t: "bowler"; id: string }
   | { t: "swap" }
+  /** Corrects a wrongly picked batter: `to` takes over `from`'s place at the crease and the runs scored so far. */
+  | { t: "replace"; from: string; to: string }
   | { t: "end" };
 
 export type BatterStat = {
@@ -66,7 +74,12 @@ export type BowlerStat = {
 
 export type CommentaryKind = "dot" | "run" | "four" | "six" | "wicket" | "extra";
 export type CommentaryLine = { over: string; text: string; kind: CommentaryKind; label: string };
-export type OverSummary = { no: number; bowler: string; labels: string[]; runs: number };
+/** `runs` are charged to the bowler; `total` is everything the batting side scored in the over. */
+export type OverSummary = { no: number; bowler: string; labels: string[]; runs: number; total: number; wickets: number };
+export type Partnership = { runs: number; balls: number; batters: string[] };
+export type MomentKind = "six" | "wicket" | "milestone" | "haul" | "maiden" | "bigover";
+/** A moment worth replaying. `player` is the batter for six, wicket and milestone, and the bowler for the rest. */
+export type Moment = { over: string; kind: MomentKind; player: string; bowler: string | null; value: number; how?: WicketKind };
 export type FallOfWicket = { wicket: number; score: number; batter: string; over: string };
 
 export type InningsState = {
@@ -87,6 +100,13 @@ export type InningsState = {
   lastOverBowler: string | null;
   thisOver: string[];
   thisOverBowlerRuns: number;
+  thisOverRuns: number;
+  thisOverWickets: number;
+  /** Wides bowled in the innings, and in the current over. */
+  wides: number;
+  overWides: number;
+  partnerships: Partnership[];
+  moments: Moment[];
   overs: OverSummary[];
   fow: FallOfWicket[];
   partnership: { runs: number; balls: number };
@@ -209,6 +229,12 @@ function newInnings(batting: TeamKey): InningsState {
     lastOverBowler: null,
     thisOver: [],
     thisOverBowlerRuns: 0,
+    thisOverRuns: 0,
+    thisOverWickets: 0,
+    wides: 0,
+    overWides: 0,
+    partnerships: [],
+    moments: [],
     overs: [],
     fow: [],
     partnership: { runs: 0, balls: 0 },
@@ -280,6 +306,11 @@ export function whyNot(state: MatchState, event: MatchEvent, config: Config, tea
       if (!inTeam(teams[inn.batting], event.id)) return "Pick a player from the batting team.";
       if (inn.batters[event.id]) return "That player has already batted.";
       return null;
+    case "replace":
+      if (event.from !== inn.striker && event.from !== inn.nonStriker) return "Only a batter at the crease can be changed.";
+      if (!inTeam(teams[inn.batting], event.to)) return "Pick a player from the batting team.";
+      if (inn.batters[event.to]) return "That player has already batted.";
+      return null;
     case "bowler":
       if (!inTeam(teams[inn.bowling], event.id)) return "Pick a player from the bowling team.";
       if (inn.needsBowler && event.id === inn.lastOverBowler) return "A bowler cannot bowl two overs in a row.";
@@ -330,15 +361,35 @@ function ballLabel(event: Extract<MatchEvent, { t: "ball" }>): string {
   return label;
 }
 
+/** An over this expensive is a highlight. */
+const BIG_OVER = 15;
+const MILESTONES = [30, 50, 100];
+const HAULS = [3, 5];
+
+function ordinal(n: number): string {
+  if (n === 1) return "1st";
+  if (n === 2) return "2nd";
+  if (n === 3) return "3rd";
+  return `${n}th`;
+}
+
 function closeOver(inn: InningsState) {
   const bowlerId = inn.bowler;
   if (bowlerId) {
     const stat = inn.bowlers[bowlerId];
-    if (stat && inn.thisOverBowlerRuns === 0) stat.maidens += 1;
-    inn.overs.push({ no: inn.overs.length + 1, bowler: bowlerId, labels: inn.thisOver, runs: inn.thisOverBowlerRuns });
+    const no = inn.overs.length + 1;
+    if (stat && inn.thisOverBowlerRuns === 0) {
+      stat.maidens += 1;
+      inn.moments.push({ over: `${no - 1}.6`, kind: "maiden", player: bowlerId, bowler: bowlerId, value: 0 });
+    }
+    if (inn.thisOverRuns >= BIG_OVER) inn.moments.push({ over: `${no - 1}.6`, kind: "bigover", player: bowlerId, bowler: bowlerId, value: inn.thisOverRuns });
+    inn.overs.push({ no, bowler: bowlerId, labels: inn.thisOver, runs: inn.thisOverBowlerRuns, total: inn.thisOverRuns, wickets: inn.thisOverWickets });
   }
   inn.thisOver = [];
   inn.thisOverBowlerRuns = 0;
+  inn.thisOverRuns = 0;
+  inn.thisOverWickets = 0;
+  inn.overWides = 0;
   inn.lastOverBowler = bowlerId;
   inn.bowler = null;
   inn.needsBowler = true;
@@ -360,11 +411,20 @@ function applyBall(state: MatchState, inn: InningsState, event: Extract<MatchEve
   const legal = event.extra !== "wd" && event.extra !== "nb";
   const wasFreeHit = inn.freeHit;
   const overBefore = `${Math.floor(inn.balls / 6)}.${(inn.balls % 6) + 1}`;
+  const pair = [inn.striker, inn.nonStriker].filter((id): id is string => !!id);
+  const batBefore = bat.runs;
+  let widePenalty = 0;
 
   let teamRuns = event.runs;
   let bowlerRuns = 0;
   if (event.extra === "wd") {
-    teamRuns = config.wideRuns + event.runs;
+    // Some local rules only charge a run for every third wide, counted in the over or across the innings.
+    inn.wides += 1;
+    inn.overWides += 1;
+    const every = Math.max(1, config.wideEvery);
+    const counted = config.wideCountPerOver ? inn.overWides : inn.wides;
+    widePenalty = counted % every === 0 ? config.wideRuns : 0;
+    teamRuns = widePenalty + event.runs;
     bowlerRuns = teamRuns;
     inn.extras.wd += teamRuns;
     bowl.wides += 1;
@@ -394,6 +454,13 @@ function applyBall(state: MatchState, inn: InningsState, event: Extract<MatchEve
   inn.runs += teamRuns;
   bowl.runs += bowlerRuns;
   inn.thisOverBowlerRuns += bowlerRuns;
+  inn.thisOverRuns += teamRuns;
+  for (const mark of MILESTONES) {
+    if (batBefore < mark && bat.runs >= mark) inn.moments.push({ over: overBefore, kind: "milestone", player: strikerId, bowler: bowlerId, value: mark });
+  }
+  if ((!event.extra || event.extra === "nb") && event.runs === 6) {
+    inn.moments.push({ over: overBefore, kind: "six", player: strikerId, bowler: bowlerId, value: 6 });
+  }
   inn.partnership.runs += teamRuns;
   if (event.extra !== "wd") inn.partnership.balls += 1;
   if (legal) {
@@ -412,7 +479,9 @@ function applyBall(state: MatchState, inn: InningsState, event: Extract<MatchEve
   let text: string;
   let kind: CommentaryKind;
   if (event.extra === "wd") {
-    text = event.runs > 0 ? `wide, and ${event.runs} more run${event.runs === 1 ? "" : "s"}` : "wide";
+    const every = Math.max(1, config.wideEvery);
+    const start = every === 1 ? "wide" : widePenalty > 0 ? `wide, the ${ordinal(every)} one, so ${widePenalty} run${widePenalty === 1 ? "" : "s"}` : "wide, no run for it";
+    text = event.runs > 0 ? `${start}, and ${event.runs} more run${event.runs === 1 ? "" : "s"}` : start;
     kind = "extra";
   } else if (event.extra === "nb") {
     text = event.runs > 0 ? `no-ball, ${event.runs} off the bat` : "no-ball";
@@ -443,13 +512,20 @@ function applyBall(state: MatchState, inn: InningsState, event: Extract<MatchEve
     const outStat = inn.batters[outId] as BatterStat;
     const credited = event.wicket.kind !== "runout";
     outStat.out = { kind: event.wicket.kind, bowler: credited ? bowlerId : null };
-    if (credited) bowl.wickets += 1;
+    if (credited) {
+      bowl.wickets += 1;
+      if (HAULS.includes(bowl.wickets)) inn.moments.push({ over: overBefore, kind: "haul", player: bowlerId, bowler: bowlerId, value: bowl.wickets });
+    }
     inn.wickets += 1;
+    inn.thisOverWickets += 1;
+    inn.partnerships.push({ ...inn.partnership, batters: pair });
+    inn.moments.push({ over: overBefore, kind: "wicket", player: outId, bowler: credited ? bowlerId : null, value: outStat.runs, how: event.wicket.kind });
     inn.fow.push({ wicket: inn.wickets, score: inn.runs, batter: outId, over: oversText(inn.balls) });
     inn.partnership = { runs: 0, balls: 0 };
     if (inn.striker === outId) inn.striker = null;
     else if (inn.nonStriker === outId) inn.nonStriker = null;
-    text = `OUT! ${playerName(teams, outId)} ${wicketLabels[event.wicket.kind].toLowerCase()}${event.runs > 0 || event.extra ? ` (${text})` : ""}`;
+    const going = event.wicket.kind === "runout" ? ` going for the ${ordinal(event.runs + 1)} run` : "";
+    text = `OUT! ${playerName(teams, outId)} ${wicketLabels[event.wicket.kind].toLowerCase()}${going}${event.runs > 0 || event.extra ? ` (${text})` : ""}`;
     kind = "wicket";
   }
   inn.commentary.push({ over: overBefore, text: `${bowlerName} to ${strikerName}, ${text}`, kind, label: ballLabel(event) });
@@ -516,6 +592,23 @@ function finish(state: MatchState, config: Config, teams: Teams) {
   }
 }
 
+/** Hands a batter's place and figures to the player who is really batting. */
+function replaceBatter(inn: InningsState, from: string, to: string, teams: Teams) {
+  const stat = inn.batters[from];
+  if (!stat) return;
+  const swapId = (id: string) => (id === from ? to : id);
+  delete inn.batters[from];
+  inn.batters[to] = { ...stat, id: to };
+  inn.battingOrder = inn.battingOrder.map(swapId);
+  if (inn.striker === from) inn.striker = to;
+  if (inn.nonStriker === from) inn.nonStriker = to;
+  inn.partnerships = inn.partnerships.map((p) => ({ ...p, batters: p.batters.map(swapId) }));
+  inn.moments = inn.moments.map((m) => (m.kind === "six" || m.kind === "milestone" || m.kind === "wicket" ? { ...m, player: swapId(m.player) } : m));
+  const oldName = playerName(teams, from);
+  const newName = playerName(teams, to);
+  if (oldName !== newName) inn.commentary = inn.commentary.map((line) => ({ ...line, text: line.text.replaceAll(oldName, newName) }));
+}
+
 /** Replays the events into the full match state. Events that break the rules are skipped. */
 export function replay(config: Config, teams: Teams, events: readonly MatchEvent[]): MatchState {
   const state: MatchState = { innings: [], phase: "setup", target: null, result: null, toss: null, applied: 0 };
@@ -559,6 +652,9 @@ export function replay(config: Config, teams: Teams, events: readonly MatchEvent
         [i.striker, i.nonStriker] = [i.nonStriker, i.striker];
         break;
       }
+      case "replace":
+        replaceBatter(inn as InningsState, event.from, event.to, teams);
+        break;
       case "end": {
         const i = inn as InningsState;
         i.closed = true;
@@ -608,6 +704,116 @@ export function summarize(state: MatchState, config: Config, teams: Teams): Matc
     result: state.result ?? "",
     line,
   };
+}
+
+export type InningsHighlights = {
+  team: TeamKey;
+  fours: number;
+  sixes: number;
+  topScorer: BatterStat | null;
+  bestBowler: BowlerStat | null;
+  partnership: Partnership | null;
+  bestOver: OverSummary | null;
+  moments: Moment[];
+};
+
+/** The story of each innings: its best batter, bowler, stand and over, and the moments along the way. */
+export function highlights(state: MatchState): InningsHighlights[] {
+  return state.innings.map((inn) => {
+    const batters = inn.battingOrder.map((id) => inn.batters[id]).filter((b): b is BatterStat => !!b);
+    const bowlers = inn.bowlingOrder.map((id) => inn.bowlers[id]).filter((b): b is BowlerStat => !!b && b.balls > 0);
+    const stands = [...inn.partnerships, { ...inn.partnership, batters: [inn.striker, inn.nonStriker].filter((id): id is string => !!id) }];
+    const topScorer = batters.reduce<BatterStat | null>(
+      (best, b) => (!best || b.runs > best.runs || (b.runs === best.runs && b.balls < best.balls) ? b : best),
+      null,
+    );
+    const bestBowler = bowlers.reduce<BowlerStat | null>(
+      (best, b) => (!best || b.wickets > best.wickets || (b.wickets === best.wickets && b.runs < best.runs) ? b : best),
+      null,
+    );
+    const partnership = stands.reduce<Partnership | null>((best, p) => (p.runs > 0 && (!best || p.runs > best.runs) ? p : best), null);
+    const bestOver = inn.overs.reduce<OverSummary | null>((best, o) => (o.total > 0 && (!best || o.total > best.total) ? o : best), null);
+    return {
+      team: inn.batting,
+      fours: batters.reduce((sum, b) => sum + b.fours, 0),
+      sixes: batters.reduce((sum, b) => sum + b.sixes, 0),
+      topScorer,
+      bestBowler,
+      partnership,
+      bestOver,
+      moments: inn.moments,
+    };
+  });
+}
+
+export function momentText(teams: Teams, m: Moment): string {
+  const who = playerName(teams, m.player);
+  switch (m.kind) {
+    case "six":
+      return `${who} hits ${playerName(teams, m.bowler)} for six`;
+    case "wicket":
+      return `${who} ${wicketLabels[m.how ?? "bowled"].toLowerCase()}${m.bowler ? ` by ${playerName(teams, m.bowler)}` : ""} for ${m.value}`;
+    case "milestone":
+      return `${who} reaches ${m.value}`;
+    case "haul":
+      return `${who} takes wicket number ${m.value}`;
+    case "maiden":
+      return `Maiden over from ${who}`;
+    case "bigover":
+      return `${m.value} runs off ${who}'s over`;
+  }
+}
+
+export const MVP_POINTS = { run: 1, four: 1, six: 2, wicket: 20, maiden: 10 };
+export const mvpRule = "1 point a run, 1 more for a four, 2 more for a six, 20 a wicket and 10 a maiden over.";
+
+export type PlayerPoints = {
+  id: string;
+  team: TeamKey;
+  points: number;
+  runs: number;
+  balls: number;
+  wickets: number;
+  conceded: number;
+  bowled: number;
+};
+
+/** Every player's points across the match, best first. */
+export function playerPoints(state: MatchState): PlayerPoints[] {
+  const table = new Map<string, PlayerPoints>();
+  const row = (id: string, team: TeamKey) => {
+    let found = table.get(id);
+    if (!found) {
+      found = { id, team, points: 0, runs: 0, balls: 0, wickets: 0, conceded: 0, bowled: 0 };
+      table.set(id, found);
+    }
+    return found;
+  };
+  for (const inn of state.innings) {
+    for (const b of Object.values(inn.batters)) {
+      const r = row(b.id, inn.batting);
+      r.runs += b.runs;
+      r.balls += b.balls;
+      r.points += b.runs * MVP_POINTS.run + b.fours * MVP_POINTS.four + b.sixes * MVP_POINTS.six;
+    }
+    for (const b of Object.values(inn.bowlers)) {
+      const r = row(b.id, inn.bowling);
+      r.wickets += b.wickets;
+      r.conceded += b.runs;
+      r.bowled += b.balls;
+      r.points += b.wickets * MVP_POINTS.wicket + b.maidens * MVP_POINTS.maiden;
+    }
+  }
+  return [...table.values()].toSorted(
+    (x, y) => y.points - x.points || y.wickets - x.wickets || y.runs - x.runs || (x.id < y.id ? -1 : 1),
+  );
+}
+
+/** The player of the match, once it is over. */
+export function mvp(state: MatchState): PlayerPoints | null {
+  if (state.phase !== "done") return null;
+  const best = playerPoints(state)[0];
+  return best && best.points > 0 ? best : null;
 }
 
 export function statusOf(state: MatchState): "upcoming" | "live" | "completed" {
