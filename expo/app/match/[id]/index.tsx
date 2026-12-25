@@ -123,7 +123,6 @@ export default function MatchRoom() {
       </View>
       <ScoreBoard state={state} config={config} teams={teams} />
       {state.toss ? <Text className="text-[13px] text-muted-foreground">{tossText(teams, state.toss)}</Text> : null}
-      <OverSummaries state={state} teams={teams} />
       {match.status !== "completed" ? <RoomCode match={match} /> : null}
 
       {upcoming ? (
@@ -171,6 +170,7 @@ export default function MatchRoom() {
           <RecentOvers inn={inn} teams={teams} />
         </View>
       ) : null}
+      {!upcoming && tab === "live" ? <OverSummaries state={state} teams={teams} /> : null}
       {!upcoming && tab === "scorecard" ? <Scorecard state={state} config={config} teams={teams} /> : null}
       {!upcoming && tab === "scorecard" ? <Highlights state={state} teams={teams} /> : null}
       {!upcoming && tab === "commentary" && lines.length === 0 ? (

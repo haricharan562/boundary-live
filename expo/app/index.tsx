@@ -64,7 +64,7 @@ function SignIn() {
     setError(null);
     const { error } = await supabase.auth.signInAnonymously();
     setBusy(false);
-    if (error) setError("Couldn't continue as a guest. Please try again or log in.");
+    if (error) setError(`Couldn't continue as a guest: ${error.message}`);
   };
   return (
     <View className="flex-1 bg-background px-margin" style={{ paddingTop: insets.top + 48, paddingBottom: insets.bottom + 20 }}>

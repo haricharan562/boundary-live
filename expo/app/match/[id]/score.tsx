@@ -90,7 +90,6 @@ export default function Score() {
         contentContainerStyle={[readable, { padding: 20, gap: 16, paddingBottom: (scoring ? padHeight : insets.bottom) + 32 }]}
       >
         <ScoreBoard state={state} config={config} teams={teams} />
-        <OverSummaries state={state} teams={teams} />
         {scorer.saveState === "failed" ? (
           <View className="flex-row items-center gap-item rounded-control bg-destructive/15 px-inset py-stack">
             <Text className="flex-1 text-[15px] text-foreground">Not saved yet. Followers see the last saved score.</Text>
@@ -174,6 +173,7 @@ export default function Score() {
             </Button>
           </View>
         ) : null}
+        <OverSummaries state={state} teams={teams} />
       </ScrollView>
 
       {scoring ? (

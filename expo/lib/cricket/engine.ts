@@ -804,7 +804,7 @@ export function playerPoints(state: MatchState): PlayerPoints[] {
       r.points += b.wickets * MVP_POINTS.wicket + b.maidens * MVP_POINTS.maiden;
     }
   }
-  return [...table.values()].toSorted(
+  return [...table.values()].sort(
     (x, y) => y.points - x.points || y.wickets - x.wickets || y.runs - x.runs || (x.id < y.id ? -1 : 1),
   );
 }
