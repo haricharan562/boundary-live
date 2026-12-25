@@ -9,7 +9,7 @@ function Page() {
       <h2>In the app</h2>
       <p>Sign in, open Profile, tap Delete account and confirm.</p>
       <h2>Without the app</h2>
-      <p>Email YOUR-EMAIL from the address you signed in with and ask us to delete your account.</p>
+      <p>Email haricharan83729@gmail.com from the address you signed in with and ask us to delete your account.</p>
       <h2>What is deleted</h2>
       <p>Your account, profile, the matches you created and your list of followed matches.</p>
     </main>
