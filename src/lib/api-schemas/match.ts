@@ -2,7 +2,12 @@ import { z } from "zod/v4";
 
 // Shared shapes for the match operations the phone app calls. Client-safe: no server imports.
 
-export const Player = z.object({ id: z.string().min(1).max(40), name: z.string().trim().min(1).max(40), sub: z.boolean() });
+export const Player = z.object({
+  id: z.string().min(1).max(40),
+  name: z.string().trim().min(1).max(40),
+  sub: z.boolean(),
+  role: z.enum(["c", "vc"]).optional(),
+});
 export const Team = z.object({
   name: z.string().trim().min(1).max(40),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
@@ -23,6 +28,10 @@ export const Config = z.object({
   lbw: z.boolean(),
   lastManStands: z.boolean(),
   powerplayOvers: z.number().int().min(0).max(100),
+  bowlerCount: z.number().int().min(0).max(15).default(0),
+  maxOversPerBowler: z.number().int().min(0).max(100).default(0),
+  topBowlersCount: z.number().int().min(0).max(15).default(0),
+  otherMaxOversPerBowler: z.number().int().min(0).max(100).default(0),
 });
 
 const playerId = z.string().min(1).max(40);
@@ -81,6 +90,8 @@ export const defaultConfig: z.infer<typeof Config> = {
   overs: 10,
   playersPerTeam: 11,
   wideRuns: 1,
+  wideEvery: 1,
+  wideCountPerOver: false,
   noBallRuns: 1,
   freeHit: true,
   byes: true,
@@ -88,6 +99,10 @@ export const defaultConfig: z.infer<typeof Config> = {
   lbw: true,
   lastManStands: false,
   powerplayOvers: 0,
+  bowlerCount: 0,
+  maxOversPerBowler: 0,
+  topBowlersCount: 0,
+  otherMaxOversPerBowler: 0,
 };
 
 export function emptySummary(teams: z.infer<typeof Teams>, config: z.infer<typeof Config>): z.infer<typeof Summary> {

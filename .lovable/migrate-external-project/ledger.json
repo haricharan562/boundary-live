@@ -1,0 +1,9 @@
+[
+  {"capability":"web app code (screens, scoring rules, bowling limits, coin toss, rematch)","source":"Cric_Play-main.zip src/","outcome":"migrate","status":"in_progress","next_action":"verify in browser"},
+  {"capability":"schema","source":"Firestore users + matches","outcome":"migrate to existing Lovable Cloud tables profiles, matches, match_followers","status":"in_progress","next_action":"none, tables already exist"},
+  {"capability":"records","source":"Firestore matches","outcome":"migrate","status":"pending","next_action":"user exports Firestore matches if they want old web matches"},
+  {"capability":"auth identities","source":"Firebase Google sign-in","outcome":"replace with Lovable Cloud Google sign-in","status":"in_progress","next_action":"user signs in with Google again"},
+  {"capability":"authorization","source":"firestore.rules owner-only writes","outcome":"existing row-level rules: owner writes, followers read","status":"in_progress","next_action":"verify"},
+  {"capability":"live updates","source":"Firestore onSnapshot","outcome":"private per-user broadcast + refetch","status":"in_progress","next_action":"verify"},
+  {"capability":"phone app","source":"expo/","outcome":"identical to project, no change","status":"verified","next_action":"none"}
+]
